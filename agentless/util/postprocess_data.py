@@ -1,6 +1,7 @@
 import ast
 import os
 import re
+import shutil
 import subprocess
 import uuid
 from collections import OrderedDict
@@ -94,7 +95,7 @@ def lint_code(repo_playground, temp_name, code, prev_code="") -> tuple[bool, set
     s = o.stdout.decode("utf-8")
 
     # remove playground
-    subprocess.run(f"rm -rf {repo_playground}", shell=True)
+    shutil.rmtree(repo_playground, ignore_errors=True)
 
     errors = set()
     if s != "":
@@ -127,42 +128,45 @@ def fake_git_repo(repo_playground, file_pathes, old_contents, new_contents) -> s
     os.makedirs(repo_playground)
 
     # create a fake git repo
-    subprocess.run(f"cd {repo_playground} && git init", shell=True)
+    subprocess.run(["git", "init"], cwd=repo_playground, capture_output=True)
 
     for file_path, old_content, new_content in zip(
         file_pathes, old_contents, new_contents
     ):
         # create a file
-        subprocess.run(
-            f"mkdir -p {repo_playground}/{os.path.dirname(file_path)}", shell=True
-        )
+        file_full_path = os.path.join(repo_playground, file_path)
+        os.makedirs(os.path.dirname(file_full_path), exist_ok=True)
 
-        with open(f"{repo_playground}/{file_path}", "w") as f:
+        with open(file_full_path, "w", encoding="utf-8") as f:
             f.write(old_content)
 
         # add file to git
-        # same message is okay
         subprocess.run(
-            f"cd {repo_playground} && git add {file_path} && git commit -m 'initial commit'",
-            shell=True,
+            ["git", "add", file_path], cwd=repo_playground, capture_output=True
+        )
+        subprocess.run(
+            ["git", "commit", "-m", "initial commit"],
+            cwd=repo_playground,
+            capture_output=True,
         )
 
     for file_path, old_content, new_content in zip(
         file_pathes, old_contents, new_contents
     ):
         # edit file
-        with open(f"{repo_playground}/{file_path}", "w") as f:
+        file_full_path = os.path.join(repo_playground, file_path)
+        with open(file_full_path, "w", encoding="utf-8") as f:
             f.write(new_content)
 
     # get git diff
     o = subprocess.run(
-        f"cd {repo_playground} && git diff .", shell=True, capture_output=True
+        ["git", "diff", "."], cwd=repo_playground, capture_output=True
     )
 
     s = o.stdout.decode("utf-8")
 
     # remove playground
-    subprocess.run(f"rm -rf {repo_playground}", shell=True)
+    shutil.rmtree(repo_playground, ignore_errors=True)
 
     return s
 
@@ -180,41 +184,41 @@ def fake_git_apply(repo_playground, file_path, old_content, patch) -> str:
     os.makedirs(repo_playground)
 
     # create a fake git repo
-    subprocess.run(f"cd {repo_playground} && git init", shell=True)
+    subprocess.run(["git", "init"], cwd=repo_playground, capture_output=True)
 
     # create a file
-    subprocess.run(
-        f"mkdir -p {repo_playground}/{os.path.dirname(file_path)}", shell=True
-    )
+    file_full_path = os.path.join(repo_playground, file_path)
+    os.makedirs(os.path.dirname(file_full_path), exist_ok=True)
 
-    with open(f"{repo_playground}/{file_path}", "w") as f:
+    with open(file_full_path, "w", encoding="utf-8") as f:
         f.write(old_content)
 
     # add file to git
+    subprocess.run(["git", "add", file_path], cwd=repo_playground, capture_output=True)
     subprocess.run(
-        f"cd {repo_playground} && git add {file_path} && git commit -m 'initial commit'",
-        shell=True,
+        ["git", "commit", "-m", "initial commit"],
+        cwd=repo_playground,
+        capture_output=True,
     )
 
     # apply patch file
     patch_file = f"{str(uuid.uuid4())}.patch"
-    with open(f"{repo_playground}/{patch_file}", "w") as f:
+    with open(os.path.join(repo_playground, patch_file), "w", encoding="utf-8") as f:
         f.write(patch)
     o = subprocess.run(
-        f"cd {repo_playground} && git apply --whitespace=nowarn {patch_file}",
-        shell=True,
+        ["git", "apply", "--whitespace=nowarn", patch_file],
+        cwd=repo_playground,
         capture_output=True,
     )
     if o.stderr.decode("utf-8"):
         print("stderr> ", o.stderr.decode("utf-8"))
-        # TODO: This rarely happen but the patch should be valid, needs to look into it
 
-        with open(f"{repo_playground}/{file_path}", "w") as f:
+        with open(file_full_path, "w", encoding="utf-8") as f:
             f.write(old_content + "\n")
 
         o = subprocess.run(
-            f"cd {repo_playground} && git apply --whitespace=nowarn {patch_file}",
-            shell=True,
+            ["git", "apply", "--whitespace=nowarn", patch_file],
+            cwd=repo_playground,
             capture_output=True,
         )
 
@@ -222,15 +226,12 @@ def fake_git_apply(repo_playground, file_path, old_content, patch) -> str:
             print("stderr> ", o.stderr.decode("utf-8"))
             assert False, "shouldn't happen"
 
-    # get git diff
-    o = subprocess.run(
-        f"cd {repo_playground} && cat {file_path}", shell=True, capture_output=True
-    )
-
-    s = o.stdout.decode("utf-8")
+    # read file content
+    with open(file_full_path, "r", encoding="utf-8") as f:
+        s = f.read()
 
     # remove playground
-    subprocess.run(f"rm -rf {repo_playground}", shell=True)
+    shutil.rmtree(repo_playground, ignore_errors=True)
 
     return s
 
@@ -248,42 +249,45 @@ def fake_git_apply_multiple(repo_playground, file_path_contents, patch) -> dict:
     os.makedirs(repo_playground)
 
     # create a fake git repo
-    subprocess.run(f"cd {repo_playground} && git init", shell=True)
+    subprocess.run(["git", "init"], cwd=repo_playground, capture_output=True)
 
     # create files
     for file_path, old_content in file_path_contents.items():
-        subprocess.run(
-            f"mkdir -p {repo_playground}/{os.path.dirname(file_path)}", shell=True
-        )
+        file_full_path = os.path.join(repo_playground, file_path)
+        os.makedirs(os.path.dirname(file_full_path), exist_ok=True)
 
-        with open(f"{repo_playground}/{file_path}", "w") as f:
+        with open(file_full_path, "w", encoding="utf-8") as f:
             f.write(old_content)
 
         # add file to git
         subprocess.run(
-            f"cd {repo_playground} && git add {file_path} && git commit -m 'initial commit'",
-            shell=True,
+            ["git", "add", file_path], cwd=repo_playground, capture_output=True
+        )
+        subprocess.run(
+            ["git", "commit", "-m", "initial commit"],
+            cwd=repo_playground,
+            capture_output=True,
         )
 
     # apply patch file
     patch_file = f"{str(uuid.uuid4())}.patch"
-    with open(f"{repo_playground}/{patch_file}", "w") as f:
+    with open(os.path.join(repo_playground, patch_file), "w", encoding="utf-8") as f:
         f.write(patch)
     o = subprocess.run(
-        f"cd {repo_playground} && git apply --whitespace=nowarn {patch_file}",
-        shell=True,
+        ["git", "apply", "--whitespace=nowarn", patch_file],
+        cwd=repo_playground,
         capture_output=True,
     )
     if o.stderr.decode("utf-8"):
         print("stderr> ", o.stderr.decode("utf-8"))
-        # TODO: This rarely happen but the patch should be valid, needs to look into it
         for file_path, old_content in file_path_contents.items():
-            with open(f"{repo_playground}/{file_path}", "w") as f:
+            file_full_path = os.path.join(repo_playground, file_path)
+            with open(file_full_path, "w", encoding="utf-8") as f:
                 f.write(old_content + "\n")
 
         o = subprocess.run(
-            f"cd {repo_playground} && git apply --whitespace=nowarn {patch_file}",
-            shell=True,
+            ["git", "apply", "--whitespace=nowarn", patch_file],
+            cwd=repo_playground,
             capture_output=True,
         )
 
@@ -293,18 +297,16 @@ def fake_git_apply_multiple(repo_playground, file_path_contents, patch) -> dict:
 
     new_file_path_contents = {}
 
-    # get git diff
+    # read file contents
     for file_path, old_content in file_path_contents.items():
-        o = subprocess.run(
-            f"cd {repo_playground} && cat {file_path}", shell=True, capture_output=True
-        )
-
-        s = o.stdout.decode("utf-8")
+        file_full_path = os.path.join(repo_playground, file_path)
+        with open(file_full_path, "r", encoding="utf-8") as f:
+            s = f.read()
 
         new_file_path_contents[file_path] = s
 
     # remove playground
-    subprocess.run(f"rm -rf {repo_playground}", shell=True)
+    shutil.rmtree(repo_playground, ignore_errors=True)
 
     return new_file_path_contents
 

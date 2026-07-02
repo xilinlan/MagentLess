@@ -1,0 +1,3 @@
+$env:PYTHONUTF8 = "1"
+
+& "C:\Program Files\Git\bin\bash.exe" ./script/run.sh

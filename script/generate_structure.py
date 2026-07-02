@@ -21,10 +21,10 @@ LANGUAGE = 'typescript'
 def load_dataset():
     dataset_file = os.environ.get('LOCAL_DATASET_FILE')
     if dataset_file:
-        with open(dataset_file, 'r') as fin:
+        with open(dataset_file, 'r', encoding='utf-8') as fin:
             return [json.loads(line) for line in fin if line.strip()]
 
-    with open(f'data/{LANGUAGE}_verified.jsonl', 'r') as fin:
+    with open(f'data/{LANGUAGE}_verified.jsonl', 'r', encoding='utf-8') as fin:
         return [json.loads(line) for line in fin if line.strip()]
 
 

@@ -1,0 +1,14 @@
+anthropic
+openai
+pre-commit
+datasets
+tiktoken
+libcst
+llama-index
+jsonlines
+tree-sitter
+tree-sitter-java
+tree-sitter-typescript
+tree-sitter-rust
+tree-sitter-go
+tree-sitter-cpp

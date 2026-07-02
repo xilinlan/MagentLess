@@ -13,17 +13,20 @@ export NJ=50
 export NUM_SETS=2
 export NUM_SAMPLES_PER_SET=2
 export NUM_REPRODUCTION=0
-export FOLDER_NAME=darkreader_test #会生成在results/下
+export FOLDER_NAME=vuejs_agentless_gpt54_0702 #会生成在results/下
+LOG_FILE="results/$FOLDER_NAME/run.log"
+mkdir -p "results/$FOLDER_NAME"
+exec > >(tee -a "$LOG_FILE") 2>&1
 export SWEBENCH_LANG=typescript
 export PROJECT_FILE_LOC="structure"
 export DATASET=local_json
-export LOCAL_DATASET_FILE="data/ts/darkreader__darkreader_dataset.jsonl"
+export LOCAL_DATASET_FILE="data/ts/vuejs__core_dataset.jsonl"
 export SPLIT=test
 
 # Optional: restrict this run to selected cases.
 # RUN_CASES_FILE accepts one case per line, e.g. darkreader/darkreader:pr-6747
 # RUN_INSTANCE_IDS accepts comma-separated ids, e.g. darkreader__darkreader-6747,darkreader__darkreader-7241
-export RUN_CASES_FILE=${RUN_CASES_FILE:-}
+export RUN_CASES_FILE=${RUN_CASES_FILE:-"test/test_cases_vuejs_full.jsonl"}
 export RUN_INSTANCE_IDS=${RUN_INSTANCE_IDS:-}
 export ORIGINAL_LOCAL_DATASET_FILE=$LOCAL_DATASET_FILE
 export FILTERED_DATASET_FILE="results/$FOLDER_NAME/selected_dataset.jsonl"
